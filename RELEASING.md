@@ -63,7 +63,7 @@ This triggers GitHub Actions to:
 - Publish to npm
 - Create a GitHub Release
 
-**Do not run `npm publish` or `yarn publish` locally.** The workflow publishes with provenance, and a local publish would release an extra version that is not in the repository. `prepublishOnly` stops a publish that does not run in GitHub Actions.
+**Do not run `npm publish` or `yarn publish` locally.** The workflow publishes with provenance, and a local publish would release an extra version that is not in the repository. As a safety net, `prepublishOnly` fails when it does not run in GitHub Actions (it can still be bypassed, e.g. with `--ignore-scripts`). Note that `yarn publish` (yarn v1) bumps the version and creates a commit and tag before `prepublishOnly` runs; if that happens, remove them with the undo commands in step 2.
 
 ### 4. Verify the Release
 
