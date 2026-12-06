@@ -4,6 +4,7 @@ import {
   gridToPixels,
   pixelsToGridPosition,
   pixelsToGridSize,
+  resizeRectToGrid,
   snapToGrid,
 } from "./gridCalculations";
 
@@ -278,6 +279,27 @@ describe("gridCalculations", () => {
           // Panel is wider than grid, constrain to x=0
           expect(pixelsToGridPosition(300, 50, 10, columnCount, width)).toBe(0);
         });
+      });
+    });
+  });
+
+  describe("resizeRectToGrid", () => {
+    describe.each([0, 10])("gap=%i", (gap) => {
+      const cell = 100 + gap;
+      const px = (n: number) => gridToPixels(n, 100, gap);
+      const resize = (left: number, top: number, width: number, height: number) =>
+        resizeRectToGrid({ left, top, width, height }, 100, gap, 4);
+
+      it("does not limit height by columnCount (y=3, h=2)", () => {
+        expect(resize(0, 3 * cell, px(1), px(2))).toEqual({ x: 0, y: 3, w: 1, h: 2 });
+      });
+
+      it("limits x to columnCount - 1 regardless of previous width (x=3, w=1)", () => {
+        expect(resize(3 * cell, 0, px(1), px(1))).toEqual({ x: 3, y: 0, w: 1, h: 1 });
+      });
+
+      it("clamps width so the panel does not exceed the right edge", () => {
+        expect(resize(2 * cell, 0, px(4), px(1))).toEqual({ x: 2, y: 0, w: 2, h: 1 });
       });
     });
   });

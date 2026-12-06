@@ -5,9 +5,9 @@ import {
   gridPositionToPixels,
   gridToPixels,
   pixelsToGridPosition,
-  pixelsToGridSize,
   rearrangePanels,
 } from "./helpers";
+import { resizeRectToGrid } from "./helpers/gridCalculations";
 import { findNewPositionToAddPanel } from "./helpers/rearrangement";
 import type { PanelCoordinate, PanelId, RearrangementFunction, ResizeHandlePosition } from "./types";
 
@@ -386,10 +386,17 @@ export function usePanelGrid({
         const currentTop = northSideResizeEnabled ? initialTop + deltaY : initialTop;
 
         // Update ghost panel - calculate grid position BEFORE grid size
-        const nextGridX = pixelsToGridPosition(currentLeft, baseSize, gap, columnCount, panel.w);
-        const nextGridY = pixelsToGridPosition(currentTop, baseSize, gap);
-        const nextGridW = pixelsToGridSize(newWidth, baseSize, gap, columnCount, nextGridX);
-        const nextGridH = pixelsToGridSize(newHeight, baseSize, gap, columnCount, nextGridY);
+        const {
+          x: nextGridX,
+          y: nextGridY,
+          w: nextGridW,
+          h: nextGridH,
+        } = resizeRectToGrid(
+          { left: currentLeft, top: currentTop, width: newWidth, height: newHeight },
+          baseSize,
+          gap,
+          columnCount
+        );
 
         const snappedWidth = gridToPixels(nextGridW, baseSize, gap);
         const snappedHeight = gridToPixels(nextGridH, baseSize, gap);
@@ -409,11 +416,17 @@ export function usePanelGrid({
         const droppedLeft = parseFloat(draggingElement.style.left) || 0;
         const droppedTop = parseFloat(draggingElement.style.top) || 0;
 
-        const nextGridX = pixelsToGridPosition(droppedLeft, baseSize, gap, columnCount, panel.w);
-        const nextGridY = pixelsToGridPosition(droppedTop, baseSize, gap);
-
-        const nextGridW = pixelsToGridSize(rect.width, baseSize, gap, columnCount, nextGridX);
-        const nextGridH = pixelsToGridSize(rect.height, baseSize, gap, columnCount, nextGridY);
+        const {
+          x: nextGridX,
+          y: nextGridY,
+          w: nextGridW,
+          h: nextGridH,
+        } = resizeRectToGrid(
+          { left: droppedLeft, top: droppedTop, width: rect.width, height: rect.height },
+          baseSize,
+          gap,
+          columnCount
+        );
 
         // Rearrange first to get the actual result position/size.
         // On rollback the panel may end up at its original position; the RAF must target

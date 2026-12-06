@@ -64,6 +64,25 @@ export function pixelsToGridPosition(
 }
 
 /**
+ * Converts a resized pixel rect to grid coordinates. x is capped at columnCount - 1 (width is not yet known),
+ * w is capped so x + w <= columnCount, and h has no upper limit (rows are unbounded).
+ *
+ * リサイズ後のピクセル矩形をグリッド座標に変換します。高さには上限を設けません。
+ */
+export function resizeRectToGrid(
+  rect: { left: number; top: number; width: number; height: number },
+  baseSize: number,
+  gap: number,
+  columnCount: number
+): { x: number; y: number; w: number; h: number } {
+  const x = pixelsToGridPosition(rect.left, baseSize, gap, columnCount, 1);
+  const y = pixelsToGridPosition(rect.top, baseSize, gap);
+  const w = pixelsToGridSize(rect.width, baseSize, gap, columnCount, x);
+  const h = pixelsToGridSize(rect.height, baseSize, gap);
+  return { x, y, w, h };
+}
+
+/**
  * Converts grid units to pixels
  * Formula: gridUnits * baseSize + max(0, gridUnits - 1) * gap
  * This accounts for gaps between grid cells but not after the last cell
