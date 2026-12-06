@@ -45,8 +45,8 @@ cat CHANGELOG.md     # Check the updated CHANGELOG
 
 If needed, undo the release with:
 ```bash
-git reset --hard HEAD~1
 git tag -d v$(node -p "require('./package.json').version")
+git reset --hard HEAD~1
 ```
 
 ### 3. Push the Release
