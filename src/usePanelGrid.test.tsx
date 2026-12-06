@@ -567,11 +567,11 @@ describe("mouse button", () => {
     }
   });
 
-  it("should end a drag when mousemove arrives with no button held", () => {
+  it("should end a drag when a context menu opens", () => {
     const { panel } = setup();
     try {
-      fireEvent.mouseDown(panel, { button: 0 });
-      fireEvent.mouseMove(document, { buttons: 0 });
+      fireEvent.mouseDown(panel, { button: 0, ctrlKey: true });
+      fireEvent.contextMenu(panel);
       expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
       expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
     } finally {
@@ -579,22 +579,25 @@ describe("mouse button", () => {
     }
   });
 
-  it("should keep dragging when mousemove arrives with the button held", () => {
-    const { panel } = setup();
+  it("should end a resize when a context menu opens", () => {
+    const { panel, handle } = setup();
     try {
-      fireEvent.mouseDown(panel, { button: 0 });
-      fireEvent.mouseMove(document, { buttons: 1 });
-      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(true);
+      fireEvent.mouseDown(handle, { button: 0, ctrlKey: true });
+      fireEvent.contextMenu(handle);
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
+      expect(panel.style.cursor).toBe("");
     } finally {
       fireEvent.mouseUp(document);
     }
   });
 
-  it("should end a resize when mousemove arrives with no button held", () => {
-    const { handle } = setup();
+  it("should ignore a second mousedown while a resize is active", () => {
+    const { panel, handle } = setup();
     try {
       fireEvent.mouseDown(handle, { button: 0 });
-      fireEvent.mouseMove(document, { buttons: 0 });
+      fireEvent.mouseDown(handle, { button: 0 });
+      fireEvent.mouseUp(document);
+      expect(panel.style.cursor).toBe("");
       expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
     } finally {
       fireEvent.mouseUp(document);

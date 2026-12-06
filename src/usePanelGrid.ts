@@ -212,10 +212,11 @@ export function usePanelGrid({
   const createDragHandler = useCallback(
     (panel: PanelCoordinate) => (e: React.MouseEvent<HTMLDivElement>) => {
       if (e.button !== 0) return;
+      if (internalState.activePanelId !== null) return;
       if (panel.lockPosition) return;
-      internalState.activePanelId = panel.id;
       const draggingElement = internalState.draggableElements[panel.id];
       if (!draggingElement) return;
+      internalState.activePanelId = panel.id;
 
       let isDragging = true;
       const initialX = e.clientX;
@@ -236,11 +237,6 @@ export function usePanelGrid({
 
       const onMouseMove = (e: MouseEvent) => {
         if (!isDragging) return;
-        // The mouseup was lost (e.g. a context menu opened, or it was released outside the window): finish now.
-        if (e.buttons === 0) {
-          onMouseUp();
-          return;
-        }
         if (!draggingElement) return;
 
         const currentX = e.clientX;
@@ -313,6 +309,8 @@ export function usePanelGrid({
       document.addEventListener("mouseup", onMouseUp, {
         signal: mouseUpListenerCtrl.signal,
       });
+      // Ctrl+click on macOS opens the context menu, which swallows the mouseup.
+      document.addEventListener("contextmenu", () => onMouseUp(), { signal: mouseMoveListenerCtrl.signal });
     },
     [
       baseSize,
@@ -332,10 +330,11 @@ export function usePanelGrid({
     (panel: PanelCoordinate) => (e: React.MouseEvent<HTMLSpanElement>) => {
       if (e.button !== 0) return;
       e.stopPropagation();
+      if (internalState.activePanelId !== null) return;
       let isResizing = true;
-      internalState.activePanelId = panel.id;
       const draggingElement = internalState.draggableElements[panel.id];
       if (!draggingElement) return;
+      internalState.activePanelId = panel.id;
 
       const startX = e.clientX;
       const startY = e.clientY;
@@ -366,11 +365,6 @@ export function usePanelGrid({
 
       const onMouseMove = (e: MouseEvent) => {
         if (!isResizing) return;
-        // The mouseup was lost (e.g. a context menu opened, or it was released outside the window): finish now.
-        if (e.buttons === 0) {
-          onMouseUp();
-          return;
-        }
         if (!draggingElement) return;
 
         const deltaX = e.clientX - startX;
@@ -495,6 +489,8 @@ export function usePanelGrid({
       document.addEventListener("mouseup", onMouseUp, {
         signal: mouseUpController.signal,
       });
+      // Ctrl+click on macOS opens the context menu, which swallows the mouseup.
+      document.addEventListener("contextmenu", () => onMouseUp(), { signal: mouseMoveController.signal });
     },
     [
       baseSize,
