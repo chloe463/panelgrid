@@ -384,15 +384,8 @@ export function findNewPositionToAddPanel(
   allPanels: PanelCoordinate[],
   columnCount: number
 ): { x: number; y: number } {
-  const id = panelToAdd.id || Math.random().toString(36).substring(2, 15);
   const w = panelToAdd.w || 1;
   const h = panelToAdd.h || 1;
-
-  // Create a map for fast panel lookup
-  const panelMap = new Map<PanelId, PanelCoordinate>();
-  for (const panel of allPanels) {
-    panelMap.set(panel.id, panel);
-  }
 
   // Calculate maximum row based on existing panels
   // Add some buffer rows to ensure we can find a position
@@ -402,16 +395,10 @@ export function findNewPositionToAddPanel(
   // Try to find a position starting from top-left
   for (let y = 0; y < MAX_ROWS; y++) {
     for (let x = 0; x <= columnCount - w; x++) {
-      const candidate: PanelCoordinate = {
-        id,
-        x,
-        y,
-        w,
-        h,
-      };
+      const candidate = { x, y, w, h };
 
       // Check if this position has any collisions
-      if (!hasCollision(candidate, candidate.id, panelMap)) {
+      if (!allPanels.some((p) => rectanglesOverlap(candidate, p))) {
         return { x, y };
       }
     }

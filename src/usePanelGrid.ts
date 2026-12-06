@@ -48,9 +48,17 @@ export function panelGridReducer(state: PanelGridState, action: PanelGridAction)
       };
     case "ADD_PANEL": {
       const { newPanel, columnCount } = action;
+      const id = newPanel.id ?? Math.random().toString(36).substring(2, 15);
+      if (state.panels.some((p) => p.id === id)) {
+        if (typeof process === "undefined" || process.env.NODE_ENV !== "production") {
+          // biome-ignore lint/suspicious/noConsole: dev-only warning
+          console.warn(`panelgrid: addPanel ignored, a panel with id "${String(id)}" already exists`);
+        }
+        return state;
+      }
       const newPosition = findNewPositionToAddPanel(newPanel, state.panels, columnCount);
       const newPanelCoordinate: PanelCoordinate = {
-        id: newPanel.id || Math.random().toString(36).substring(2, 15),
+        id,
         x: newPosition.x,
         y: newPosition.y,
         w: newPanel.w || 1,
@@ -550,10 +558,7 @@ export function usePanelGrid({
     (panel: Partial<PanelCoordinate>) => {
       dispatch({
         type: "ADD_PANEL",
-        newPanel: {
-          ...panel,
-          id: panel.id || Math.random().toString(36).substring(2, 15),
-        },
+        newPanel: panel,
         columnCount,
       });
     },

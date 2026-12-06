@@ -1,5 +1,5 @@
 import { renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PanelCoordinate } from "./types";
 import { type PanelGridAction, type PanelGridState, panelGridReducer, usePanelGrid } from "./usePanelGrid";
 
@@ -145,6 +145,39 @@ describe("panelGridReducer", () => {
   });
 
   describe("ADD_PANEL", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("should ignore a duplicate string id and warn once", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const result = panelGridReducer(initialState, {
+        type: "ADD_PANEL",
+        newPanel: { id: "panel-1" },
+        columnCount: 4,
+      });
+
+      expect(result).toBe(initialState);
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it("should ignore a duplicate numeric id", () => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const state: PanelGridState = { ...initialState, panels: [{ id: 1, x: 0, y: 0, w: 1, h: 1 }] };
+      const result = panelGridReducer(state, { type: "ADD_PANEL", newPanel: { id: 1 }, columnCount: 4 });
+
+      expect(result).toBe(state);
+    });
+
+    it("should keep id 0", () => {
+      const result = panelGridReducer(
+        { ...initialState, panels: [] },
+        { type: "ADD_PANEL", newPanel: { id: 0 }, columnCount: 4 }
+      );
+
+      expect(result.panels[0].id).toBe(0);
+    });
+
     it("should add a new panel to the panels array", () => {
       const action: PanelGridAction = {
         type: "ADD_PANEL",

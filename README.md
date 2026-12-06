@@ -371,7 +371,7 @@ Hook to access panel control functions.
 
 **Returns:**
 
-- `addPanel(panel: Partial<PanelCoordinate>)`: Add a new panel
+- `addPanel(panel: Partial<PanelCoordinate>)`: Add a new panel. If a panel with the same `id` already exists, the call is ignored and a warning is logged in development.
 - `removePanel(id: PanelId)`: Remove a panel by ID
 - `lockPanelSize(id: PanelId)`: Prevent a panel from being resized
 - `unlockPanelSize(id: PanelId)`: Allow a panel to be resized again
