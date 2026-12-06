@@ -64,6 +64,31 @@ export function pixelsToGridPosition(
 }
 
 /**
+ * Converts a resized pixel rect to grid coordinates. x is capped at columnCount - 1 (width is not yet known),
+ * w is capped so x + w <= columnCount, and h has no upper limit (rows are unbounded).
+ * The part of left/top that is not on a grid line (or lies past the grid edge) is added to the size,
+ * so the far edge stays where it was when resizing from the w or n handle.
+ *
+ * リサイズ後のピクセル矩形をグリッド座標に変換します。x は columnCount - 1 まで、
+ * w は x + w <= columnCount を満たすように制限され、h には上限を設けません。
+ * left/top のうちグリッド線上に乗らない分 (グリッド外にはみ出した分を含む) はサイズに加算するため、
+ * w / n ハンドルでのリサイズでも反対側の辺は動きません。
+ */
+export function resizeRectToGrid(
+  rect: { left: number; top: number; width: number; height: number },
+  baseSize: number,
+  gap: number,
+  columnCount: number
+): { x: number; y: number; w: number; h: number } {
+  const cell = baseSize + gap;
+  const x = pixelsToGridPosition(rect.left, baseSize, gap, columnCount, 1);
+  const y = pixelsToGridPosition(rect.top, baseSize, gap);
+  const w = pixelsToGridSize(rect.width + rect.left - x * cell, baseSize, gap, columnCount, x);
+  const h = pixelsToGridSize(rect.height + rect.top - y * cell, baseSize, gap);
+  return { x, y, w, h };
+}
+
+/**
  * Converts grid units to pixels
  * Formula: gridUnits * baseSize + max(0, gridUnits - 1) * gap
  * This accounts for gaps between grid cells but not after the last cell
