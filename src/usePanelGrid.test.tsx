@@ -472,13 +472,20 @@ describe("panel element ref", () => {
       </PanelGridProvider>
     );
 
+    const original = container.querySelector('[data-panel-id="a"]');
+
     // Separate acts: batched in one render, React would keep the same element.
     act(() => controls.removePanel("a"));
     act(() => controls.addPanel({ id: "a", w: 1, h: 1 }));
 
-    const el = container.querySelector('[data-panel-id="a"]') as HTMLElement;
-    fireEvent.mouseDown(el);
-    expect(el.classList.contains("panelgrid-panel--dragging")).toBe(true);
-    fireEvent.mouseUp(document);
+    const el = container.querySelector('[data-panel-id="a"]');
+    try {
+      expect(el).not.toBeNull();
+      expect(el).not.toBe(original);
+      fireEvent.mouseDown(el as HTMLElement);
+      expect(el?.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
   });
 });

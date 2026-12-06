@@ -26,7 +26,7 @@ export interface PanelGridState {
 
 interface InternalPanelState {
   activePanelId: PanelId | null;
-  draggableElements: Record<PanelId, HTMLElement>;
+  draggableElements: Partial<Record<PanelId, HTMLElement>>;
   animatingPanels: Set<PanelId>;
 }
 
