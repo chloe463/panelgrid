@@ -32,7 +32,7 @@ interface InternalPanelState {
 
 export type PanelGridAction =
   | { type: "UPDATE_PANELS"; newPanels: PanelCoordinate[] }
-  | { type: "ADD_PANEL"; newPanel: Partial<PanelCoordinate>; columnCount: number }
+  | { type: "ADD_PANEL"; newPanel: Partial<PanelCoordinate> & { id: PanelId }; columnCount: number }
   | { type: "REMOVE_PANEL"; panelId: PanelId }
   | { type: "LOCK_PANEL_SIZE"; panelId: PanelId }
   | { type: "UNLOCK_PANEL_SIZE"; panelId: PanelId }
@@ -48,9 +48,9 @@ export function panelGridReducer(state: PanelGridState, action: PanelGridAction)
       };
     case "ADD_PANEL": {
       const { newPanel, columnCount } = action;
-      const id = newPanel.id ?? Math.random().toString(36).substring(2, 15);
+      const { id } = newPanel;
       if (state.panels.some((p) => p.id === id)) {
-        if (typeof process === "undefined" || process.env.NODE_ENV !== "production") {
+        if (process.env.NODE_ENV !== "production") {
           // biome-ignore lint/suspicious/noConsole: dev-only warning
           console.warn(`panelgrid: addPanel ignored, a panel with id "${String(id)}" already exists`);
         }
@@ -558,7 +558,7 @@ export function usePanelGrid({
     (panel: Partial<PanelCoordinate>) => {
       dispatch({
         type: "ADD_PANEL",
-        newPanel: panel,
+        newPanel: { ...panel, id: panel.id ?? Math.random().toString(36).substring(2, 15) },
         columnCount,
       });
     },

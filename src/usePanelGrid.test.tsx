@@ -1,4 +1,4 @@
-import { renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PanelCoordinate } from "./types";
 import { type PanelGridAction, type PanelGridState, panelGridReducer, usePanelGrid } from "./usePanelGrid";
@@ -147,6 +147,7 @@ describe("panelGridReducer", () => {
   describe("ADD_PANEL", () => {
     afterEach(() => {
       vi.restoreAllMocks();
+      vi.unstubAllEnvs();
     });
 
     it("should ignore a duplicate string id and warn once", () => {
@@ -159,14 +160,29 @@ describe("panelGridReducer", () => {
 
       expect(result).toBe(initialState);
       expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain("panel-1");
+    });
+
+    it("should not warn in production", () => {
+      vi.stubEnv("NODE_ENV", "production");
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const result = panelGridReducer(initialState, {
+        type: "ADD_PANEL",
+        newPanel: { id: "panel-1" },
+        columnCount: 4,
+      });
+
+      expect(result).toBe(initialState);
+      expect(warn).not.toHaveBeenCalled();
     });
 
     it("should ignore a duplicate numeric id", () => {
-      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       const state: PanelGridState = { ...initialState, panels: [{ id: 1, x: 0, y: 0, w: 1, h: 1 }] };
       const result = panelGridReducer(state, { type: "ADD_PANEL", newPanel: { id: 1 }, columnCount: 4 });
 
       expect(result).toBe(state);
+      expect(warn).toHaveBeenCalledTimes(1);
     });
 
     it("should keep id 0", () => {
@@ -176,6 +192,8 @@ describe("panelGridReducer", () => {
       );
 
       expect(result.panels[0].id).toBe(0);
+      expect(result.panels[0].x).toBe(0);
+      expect(result.panels[0].y).toBe(0);
     });
 
     it("should add a new panel to the panels array", () => {
@@ -195,9 +213,9 @@ describe("panelGridReducer", () => {
       expect(result.panels[3].id).toBe("panel-4");
       expect(result.panels[3].w).toBe(1);
       expect(result.panels[3].h).toBe(1);
-      // Position is calculated by findNewPositionToAddPanel
-      expect(result.panels[3].x).toBeDefined();
-      expect(result.panels[3].y).toBeDefined();
+      // First free cell: row 0 has panel-1 at x 0-1 and panel-2 at x 2
+      expect(result.panels[3].x).toBe(3);
+      expect(result.panels[3].y).toBe(0);
     });
 
     it("should preserve existing panels when adding new one", () => {
@@ -237,23 +255,6 @@ describe("panelGridReducer", () => {
       // Original state should remain unchanged
       expect(initialState.panels).toEqual(originalPanels);
       expect(initialState.panels).toHaveLength(3);
-    });
-
-    it("should generate ID when not provided", () => {
-      const action: PanelGridAction = {
-        type: "ADD_PANEL",
-        newPanel: {
-          w: 1,
-          h: 1,
-        },
-        columnCount: 4,
-      };
-
-      const result = panelGridReducer(initialState, action);
-
-      expect(result.panels).toHaveLength(4);
-      expect(result.panels[3].id).toBeDefined();
-      expect(typeof result.panels[3].id).toBe("string");
     });
 
     it("should use default width and height when not provided", () => {
@@ -410,5 +411,34 @@ describe("panelGridReducer", () => {
 
       expect(result).toBe(initialState);
     });
+  });
+});
+
+describe("usePanelGrid addPanel", () => {
+  const setup = () =>
+    renderHook(() =>
+      usePanelGrid({ panels: [], columnCount: 4, baseSize: 100, gap: 10, resizeHandlePositions: ["se"] })
+    );
+
+  it("should keep id 0", () => {
+    const { result } = setup();
+
+    act(() => result.current.addPanel({ id: 0 }));
+
+    expect(result.current.exportState().map((p) => p.id)).toEqual([0]);
+  });
+
+  it("should generate distinct string ids when id is not provided", () => {
+    const { result } = setup();
+
+    act(() => {
+      result.current.addPanel({});
+      result.current.addPanel({});
+    });
+
+    const [a, b] = result.current.exportState().map((p) => p.id);
+    expect(typeof a).toBe("string");
+    expect(typeof b).toBe("string");
+    expect(a).not.toBe(b);
   });
 });
