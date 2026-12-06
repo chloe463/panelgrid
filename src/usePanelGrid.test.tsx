@@ -1,5 +1,7 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PanelGridProvider, usePanelGridControls } from "./PanelGridProvider";
+import { PanelGridRenderer } from "./PanelGridRenderer";
 import type { PanelCoordinate } from "./types";
 import { type PanelGridAction, type PanelGridState, panelGridReducer, usePanelGrid } from "./usePanelGrid";
 
@@ -440,5 +442,43 @@ describe("usePanelGrid addPanel", () => {
     expect(typeof a).toBe("string");
     expect(typeof b).toBe("string");
     expect(a).not.toBe(b);
+  });
+});
+
+describe("panel element ref", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("should drag the new element after removing and re-adding a panel with the same id", () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {
+          // no-op stub
+        }
+        disconnect() {
+          // no-op stub
+        }
+      }
+    );
+    let controls!: ReturnType<typeof usePanelGridControls>;
+    const Probe = () => {
+      controls = usePanelGridControls();
+      return null;
+    };
+    const { container } = render(
+      <PanelGridProvider panels={[{ id: "a", x: 0, y: 0, w: 1, h: 1 }]} columnCount={4} gap={8}>
+        <Probe />
+        <PanelGridRenderer>{() => null}</PanelGridRenderer>
+      </PanelGridProvider>
+    );
+
+    // Separate acts: batched in one render, React would keep the same element.
+    act(() => controls.removePanel("a"));
+    act(() => controls.addPanel({ id: "a", w: 1, h: 1 }));
+
+    const el = container.querySelector('[data-panel-id="a"]') as HTMLElement;
+    fireEvent.mouseDown(el);
+    expect(el.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    fireEvent.mouseUp(document);
   });
 });
