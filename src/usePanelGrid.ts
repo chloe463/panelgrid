@@ -26,7 +26,7 @@ export interface PanelGridState {
 
 interface InternalPanelState {
   activePanelId: PanelId | null;
-  draggableElements: Record<PanelId, HTMLElement | null>;
+  draggableElements: Partial<Record<PanelId, HTMLElement>>;
   animatingPanels: Set<PanelId>;
 }
 
@@ -501,10 +501,8 @@ export function usePanelGrid({
   // Create ref callback for panel elements
   const createRefCallback = useCallback(
     (panelId: PanelId) => (element: HTMLElement | null) => {
-      if (!element) return;
-      if (!internalState.draggableElements[panelId]) {
-        internalState.draggableElements[panelId] = element;
-      }
+      if (element) internalState.draggableElements[panelId] = element;
+      else delete internalState.draggableElements[panelId];
     },
     [internalState]
   );
