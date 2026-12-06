@@ -524,10 +524,10 @@ describe("mouse button", () => {
     };
   };
 
-  it("should not start a drag on right click", () => {
+  it.each([1, 2])("should not start a drag on button %i", (button) => {
     const { panel } = setup();
     try {
-      fireEvent.mouseDown(panel, { button: 2 });
+      fireEvent.mouseDown(panel, { button });
       expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
       expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
     } finally {
@@ -535,11 +535,13 @@ describe("mouse button", () => {
     }
   });
 
-  it("should not start a resize on right click", () => {
-    const { handle } = setup();
+  it.each([1, 2])("should not start a resize or a drag from the handle on button %i", (button) => {
+    const { panel, handle } = setup();
     try {
-      fireEvent.mouseDown(handle, { button: 2 });
+      fireEvent.mouseDown(handle, { button });
       expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
     } finally {
       fireEvent.mouseUp(document);
     }
@@ -550,6 +552,50 @@ describe("mouse button", () => {
     try {
       fireEvent.mouseDown(panel, { button: 0 });
       expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should start a resize on left click", () => {
+    const { handle } = setup();
+    try {
+      fireEvent.mouseDown(handle, { button: 0 });
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should end a drag when mousemove arrives with no button held", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 0 });
+      fireEvent.mouseMove(document, { buttons: 0 });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should keep dragging when mousemove arrives with the button held", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 0 });
+      fireEvent.mouseMove(document, { buttons: 1 });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should end a resize when mousemove arrives with no button held", () => {
+    const { handle } = setup();
+    try {
+      fireEvent.mouseDown(handle, { button: 0 });
+      fireEvent.mouseMove(document, { buttons: 0 });
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
     } finally {
       fireEvent.mouseUp(document);
     }

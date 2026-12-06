@@ -236,6 +236,11 @@ export function usePanelGrid({
 
       const onMouseMove = (e: MouseEvent) => {
         if (!isDragging) return;
+        // The mouseup was lost (e.g. a context menu opened, or it was released outside the window): finish now.
+        if (e.buttons === 0) {
+          onMouseUp();
+          return;
+        }
         if (!draggingElement) return;
 
         const currentX = e.clientX;
@@ -361,6 +366,11 @@ export function usePanelGrid({
 
       const onMouseMove = (e: MouseEvent) => {
         if (!isResizing) return;
+        // The mouseup was lost (e.g. a context menu opened, or it was released outside the window): finish now.
+        if (e.buttons === 0) {
+          onMouseUp();
+          return;
+        }
         if (!draggingElement) return;
 
         const deltaX = e.clientX - startX;
