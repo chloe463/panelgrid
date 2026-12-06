@@ -45,8 +45,8 @@ cat CHANGELOG.md     # Check the updated CHANGELOG
 
 If needed, undo the release with:
 ```bash
-git reset --hard HEAD~1
 git tag -d v$(node -p "require('./package.json').version")
+git reset --hard HEAD~1
 ```
 
 ### 3. Push the Release
@@ -62,6 +62,8 @@ This triggers GitHub Actions to:
 - Build the package
 - Publish to npm
 - Create a GitHub Release
+
+**Do not run `npm publish` or `yarn publish` locally.** The workflow publishes with provenance, and a local publish would release an extra version that is not in the repository. As a safety net, `prepublishOnly` fails when it does not run in GitHub Actions (it can still be bypassed, e.g. with `--ignore-scripts`). Note that `yarn publish` (yarn v1) bumps the version and creates a commit and tag before `prepublishOnly` runs; if that happens, remove them with the undo commands in step 2.
 
 ### 4. Verify the Release
 

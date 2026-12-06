@@ -43,6 +43,7 @@
     }
   ],
   "releaseCommitMessageFormat": "chore: Release v{{currentTag}}",
+  "npmPublishHint": "echo 'npm publish runs in GitHub Actions after the tag is pushed. Do not publish locally.'",
   "bumpFiles": [
     {
       "filename": "package.json",
