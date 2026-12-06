@@ -294,12 +294,30 @@ describe("gridCalculations", () => {
         expect(resize(0, 3 * cell, px(1), px(2))).toEqual({ x: 0, y: 3, w: 1, h: 2 });
       });
 
-      it("limits x to columnCount - 1 regardless of previous width (x=3, w=1)", () => {
-        expect(resize(3 * cell, 0, px(1), px(1))).toEqual({ x: 3, y: 0, w: 1, h: 1 });
+      it("caps x at columnCount - 1 regardless of previous width (x=3, w=1)", () => {
+        expect(resize(5 * cell, 0, px(1), px(1))).toEqual({ x: 3, y: 0, w: 1, h: 1 });
       });
 
       it("clamps width so the panel does not exceed the right edge", () => {
         expect(resize(2 * cell, 0, px(4), px(1))).toEqual({ x: 2, y: 0, w: 2, h: 1 });
+      });
+
+      it("keeps the bottom edge fixed when the n handle is dragged past the grid", () => {
+        expect(resize(0, -500, px(1), px(1) + 500)).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+      });
+
+      it("keeps the right edge fixed when the w handle is dragged past the grid", () => {
+        expect(resize(-300, 0, px(1) + 300, px(1))).toEqual({ x: 0, y: 0, w: 1, h: 1 });
+      });
+
+      it("keeps the right edge fixed when shrinking from the w handle off a grid line", () => {
+        const left = 1.95 * cell;
+        expect(resize(left, 0, px(4) - left, px(1))).toEqual({ x: 1, y: 0, w: 3, h: 1 });
+      });
+
+      it("keeps the bottom edge fixed when shrinking from the n handle off a grid line", () => {
+        const top = 1.95 * cell;
+        expect(resize(0, top, px(1), px(4) - top)).toEqual({ x: 0, y: 1, w: 1, h: 3 });
       });
     });
   });

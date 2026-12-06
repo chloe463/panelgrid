@@ -385,7 +385,7 @@ export function usePanelGrid({
         const currentLeft = westSideResizeEnabled ? initialLeft + deltaX : initialLeft;
         const currentTop = northSideResizeEnabled ? initialTop + deltaY : initialTop;
 
-        // Update ghost panel - calculate grid position BEFORE grid size
+        // Update ghost panel
         const {
           x: nextGridX,
           y: nextGridY,
