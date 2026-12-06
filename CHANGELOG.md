@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [0.4.5](https://github.com/chloe463/panelgrid/compare/v0.4.4...v0.4.5) (2026-12-06)
+
+
+### Fixed
+
+* correct grid size calculation on resize ([#68](https://github.com/chloe463/panelgrid/issues/68)) ([2687bd3](https://github.com/chloe463/panelgrid/commit/2687bd373387ec9d82562aba8b8e9b81b04a82fd))
+* ignore addPanel calls with an existing panel id ([#69](https://github.com/chloe463/panelgrid/issues/69)) ([bc5cb83](https://github.com/chloe463/panelgrid/commit/bc5cb835136531af1cfa0d2d6440ff34bd8c687e))
+* keep panel element refs in sync after remove and re-add ([#70](https://github.com/chloe463/panelgrid/issues/70)) ([96637a5](https://github.com/chloe463/panelgrid/commit/96637a516a9ca7ab25125a7c509486793b4fdf9c))
+
 ## [0.4.4](https://github.com/chloe463/panelgrid/compare/v0.4.3...v0.4.4) (2026-02-15)
 
 ## [0.4.3](https://github.com/chloe463/panelgrid/compare/v0.4.2...v0.4.3) (2026-02-15)
