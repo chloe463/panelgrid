@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { PanelCoordinate } from "../types";
-import { detectCollisions, findNewPosition, hasCollision, rearrangePanels, rectanglesOverlap } from "./rearrangement";
+import {
+  detectCollisions,
+  findNewPosition,
+  findNewPositionToAddPanel,
+  hasCollision,
+  rearrangePanels,
+  rectanglesOverlap,
+} from "./rearrangement";
 
 describe("rectanglesOverlap", () => {
   it("should return true when rectangles overlap", () => {
@@ -901,5 +908,26 @@ describe("lockPosition", () => {
     expect(panel1.x).toBe(2);
     expect(panel2.x).toBe(4);
     expect(panel3.x).toBe(0);
+  });
+});
+
+describe("findNewPositionToAddPanel", () => {
+  it("places a panel at the top-left of an empty grid", () => {
+    expect(findNewPositionToAddPanel({ w: 2, h: 2 }, [], 4)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("uses the first free cell in a partly filled row", () => {
+    const panels: PanelCoordinate[] = [{ id: "a", x: 0, y: 0, w: 3, h: 1 }];
+    expect(findNewPositionToAddPanel({ w: 1, h: 1 }, panels, 4)).toEqual({ x: 3, y: 0 });
+  });
+
+  it("moves to the next row when the row is full", () => {
+    const panels: PanelCoordinate[] = [{ id: "a", x: 0, y: 0, w: 4, h: 1 }];
+    expect(findNewPositionToAddPanel({ w: 1, h: 1 }, panels, 4)).toEqual({ x: 0, y: 1 });
+  });
+
+  it("skips a gap that is too narrow for the panel", () => {
+    const panels: PanelCoordinate[] = [{ id: "a", x: 0, y: 0, w: 3, h: 1 }];
+    expect(findNewPositionToAddPanel({ w: 2, h: 1 }, panels, 4)).toEqual({ x: 0, y: 1 });
   });
 });
