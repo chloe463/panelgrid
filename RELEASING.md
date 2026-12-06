@@ -63,6 +63,8 @@ This triggers GitHub Actions to:
 - Publish to npm
 - Create a GitHub Release
 
+**Do not run `npm publish` or `yarn publish` locally.** The workflow publishes with provenance, and a local publish would release an extra version that is not in the repository. `prepublishOnly` stops a publish that does not run in GitHub Actions.
+
 ### 4. Verify the Release
 
 - Check [GitHub Actions](https://github.com/chloe463/panelgrid/actions) for workflow status
