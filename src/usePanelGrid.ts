@@ -211,10 +211,12 @@ export function usePanelGrid({
   // Create drag handler for a specific panel
   const createDragHandler = useCallback(
     (panel: PanelCoordinate) => (e: React.MouseEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
+      if (internalState.activePanelId !== null) return;
       if (panel.lockPosition) return;
-      internalState.activePanelId = panel.id;
       const draggingElement = internalState.draggableElements[panel.id];
       if (!draggingElement) return;
+      internalState.activePanelId = panel.id;
 
       let isDragging = true;
       const initialX = e.clientX;
@@ -261,7 +263,6 @@ export function usePanelGrid({
       const onMouseUp = () => {
         if (!draggingElement) return;
 
-        isDragging = false;
         draggingElement.classList.remove("panelgrid-panel--dragging");
 
         hideGhostPanel();
@@ -272,33 +273,36 @@ export function usePanelGrid({
         const nextGridX = pixelsToGridPosition(droppedLeft, baseSize, gap, columnCount, panel.w);
         const nextGridY = pixelsToGridPosition(droppedTop, baseSize, gap);
 
-        // Rearrange first so we know the actual result position.
-        // On rollback (e.g. collision with a locked panel), the panel ends up at its original
-        // position rather than the dropped position. applySnapAnimation must target the actual
-        // result — otherwise the DOM is left at the dropped position while React's cached style
-        // (same reference, no useMemo invalidation) never corrects it.
-        const nextPanels = updatePanelsWithAnimation({ ...panel, x: nextGridX, y: nextGridY }, state.panels);
-        const resultPanel = nextPanels.find((p) => p.id === panel.id);
-        const actualGridX = resultPanel?.x ?? nextGridX;
-        const actualGridY = resultPanel?.y ?? nextGridY;
+        try {
+          // Rearrange first so we know the actual result position.
+          // On rollback (e.g. collision with a locked panel), the panel ends up at its original
+          // position rather than the dropped position. applySnapAnimation must target the actual
+          // result — otherwise the DOM is left at the dropped position while React's cached style
+          // (same reference, no useMemo invalidation) never corrects it.
+          const nextPanels = updatePanelsWithAnimation({ ...panel, x: nextGridX, y: nextGridY }, state.panels);
+          const resultPanel = nextPanels.find((p) => p.id === panel.id);
+          const actualGridX = resultPanel?.x ?? nextGridX;
+          const actualGridY = resultPanel?.y ?? nextGridY;
 
-        const nextLeft = gridPositionToPixels(actualGridX, baseSize, gap);
-        const nextTop = gridPositionToPixels(actualGridY, baseSize, gap);
+          const nextLeft = gridPositionToPixels(actualGridX, baseSize, gap);
+          const nextTop = gridPositionToPixels(actualGridY, baseSize, gap);
 
-        applySnapAnimation({
-          element: draggingElement,
-          droppedLeft,
-          droppedTop,
-          nextLeft,
-          nextTop,
-          originalTransition,
-        });
+          applySnapAnimation({
+            element: draggingElement,
+            droppedLeft,
+            droppedTop,
+            nextLeft,
+            nextTop,
+            originalTransition,
+          });
+        } finally {
+          isDragging = false;
+          document.body.classList.remove("panelgrid-dragging");
+          internalState.activePanelId = null;
 
-        document.body.classList.remove("panelgrid-dragging");
-        internalState.activePanelId = null;
-
-        mouseMoveListenerCtrl.abort();
-        mouseUpListenerCtrl.abort();
+          mouseMoveListenerCtrl.abort();
+          mouseUpListenerCtrl.abort();
+        }
       };
 
       document.addEventListener("mousemove", onMouseMove, {
@@ -306,6 +310,11 @@ export function usePanelGrid({
       });
       document.addEventListener("mouseup", onMouseUp, {
         signal: mouseUpListenerCtrl.signal,
+      });
+      // Ctrl+click on macOS opens the context menu, which swallows the mouseup.
+      document.addEventListener("contextmenu", () => onMouseUp(), {
+        capture: true,
+        signal: mouseMoveListenerCtrl.signal,
       });
     },
     [
@@ -324,11 +333,13 @@ export function usePanelGrid({
   // Create resize handler for a specific panel
   const createResizeHandler = useCallback(
     (panel: PanelCoordinate) => (e: React.MouseEvent<HTMLSpanElement>) => {
+      if (e.button !== 0) return;
       e.stopPropagation();
+      if (internalState.activePanelId !== null) return;
       let isResizing = true;
-      internalState.activePanelId = panel.id;
       const draggingElement = internalState.draggableElements[panel.id];
       if (!draggingElement) return;
+      internalState.activePanelId = panel.id;
 
       const startX = e.clientX;
       const startY = e.clientY;
@@ -436,45 +447,47 @@ export function usePanelGrid({
           columnCount
         );
 
-        // Rearrange first to get the actual result position/size.
-        // On rollback the panel may end up at its original position; the RAF must target
-        // that actual position so the DOM stays in sync with React state.
-        const nextPanels = updatePanelsWithAnimation(
-          { ...panel, x: nextGridX, y: nextGridY, w: nextGridW, h: nextGridH },
-          state.panels
-        );
-        const resultPanel = nextPanels.find((p) => p.id === panel.id);
-        const actualX = resultPanel?.x ?? nextGridX;
-        const actualY = resultPanel?.y ?? nextGridY;
-        const actualW = resultPanel?.w ?? nextGridW;
-        const actualH = resultPanel?.h ?? nextGridH;
+        try {
+          // Rearrange first to get the actual result position/size.
+          // On rollback the panel may end up at its original position; the RAF must target
+          // that actual position so the DOM stays in sync with React state.
+          const nextPanels = updatePanelsWithAnimation(
+            { ...panel, x: nextGridX, y: nextGridY, w: nextGridW, h: nextGridH },
+            state.panels
+          );
+          const resultPanel = nextPanels.find((p) => p.id === panel.id);
+          const actualX = resultPanel?.x ?? nextGridX;
+          const actualY = resultPanel?.y ?? nextGridY;
+          const actualW = resultPanel?.w ?? nextGridW;
+          const actualH = resultPanel?.h ?? nextGridH;
 
-        const left = gridPositionToPixels(actualX, baseSize, gap);
-        const top = gridPositionToPixels(actualY, baseSize, gap);
-        const width = gridToPixels(actualW, baseSize, gap);
-        const height = gridToPixels(actualH, baseSize, gap);
+          const left = gridPositionToPixels(actualX, baseSize, gap);
+          const top = gridPositionToPixels(actualY, baseSize, gap);
+          const width = gridToPixels(actualW, baseSize, gap);
+          const height = gridToPixels(actualH, baseSize, gap);
 
-        draggingElement.style.width = `${rect.width}px`;
-        draggingElement.style.height = `${rect.height}px`;
-        draggingElement.style.cursor = initialCursor;
-        draggingElement.style.transition = "";
+          draggingElement.style.width = `${rect.width}px`;
+          draggingElement.style.height = `${rect.height}px`;
+          draggingElement.style.transition = "";
 
-        window.requestAnimationFrame(() => {
-          draggingElement.style.top = `${top}px`;
-          draggingElement.style.left = `${left}px`;
-          draggingElement.style.width = `${width}px`;
-          draggingElement.style.height = `${height}px`;
-          draggingElement.style.zIndex = initialZIndex;
-          draggingElement.style.transition =
-            "width 0.1s ease-out, height 0.1s ease-out, top 0.1s ease-out, left 0.1s ease-out";
-        });
+          window.requestAnimationFrame(() => {
+            draggingElement.style.top = `${top}px`;
+            draggingElement.style.left = `${left}px`;
+            draggingElement.style.width = `${width}px`;
+            draggingElement.style.height = `${height}px`;
+            draggingElement.style.zIndex = initialZIndex;
+            draggingElement.style.transition =
+              "width 0.1s ease-out, height 0.1s ease-out, top 0.1s ease-out, left 0.1s ease-out";
+          });
+        } finally {
+          draggingElement.style.cursor = initialCursor;
+          isResizing = false;
+          internalState.activePanelId = null;
+          document.body.classList.remove("panelgrid-resizing");
 
-        isResizing = false;
-        internalState.activePanelId = null;
-        document.body.classList.remove("panelgrid-resizing");
-
-        mouseMoveController.abort();
-        mouseUpController.abort();
+          mouseMoveController.abort();
+          mouseUpController.abort();
+        }
       };
 
       document.addEventListener("mousemove", onMouseMove, {
@@ -482,6 +495,11 @@ export function usePanelGrid({
       });
       document.addEventListener("mouseup", onMouseUp, {
         signal: mouseUpController.signal,
+      });
+      // Ctrl+click on macOS opens the context menu, which swallows the mouseup.
+      document.addEventListener("contextmenu", () => onMouseUp(), {
+        capture: true,
+        signal: mouseMoveController.signal,
       });
     },
     [

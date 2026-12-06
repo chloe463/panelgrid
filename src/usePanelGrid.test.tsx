@@ -489,3 +489,196 @@ describe("panel element ref", () => {
     }
   });
 });
+
+describe("mouse button", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.classList.remove("panelgrid-dragging", "panelgrid-resizing");
+  });
+
+  const setup = (rearrangement?: () => never) => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {
+          // no-op stub
+        }
+        disconnect() {
+          // no-op stub
+        }
+      }
+    );
+    const { container } = render(
+      <PanelGridProvider
+        panels={[{ id: "a", x: 0, y: 0, w: 1, h: 1 }]}
+        columnCount={4}
+        gap={8}
+        resizeHandlePositions={["se"]}
+        rearrangement={rearrangement}
+      >
+        <PanelGridRenderer>{() => null}</PanelGridRenderer>
+      </PanelGridProvider>
+    );
+    return {
+      panel: container.querySelector('[data-panel-id="a"]') as HTMLElement,
+      handle: container.querySelector(".panelgrid-resize-handle") as HTMLElement,
+    };
+  };
+
+  it.each([1, 2])("should not start a drag on button %i", (button) => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it.each([1, 2])("should not start a resize or a drag from the handle on button %i", (button) => {
+    const { panel, handle } = setup();
+    try {
+      fireEvent.mouseDown(handle, { button });
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should still start a drag on left click", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 0 });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should start a resize on left click", () => {
+    const { handle } = setup();
+    try {
+      fireEvent.mouseDown(handle, { button: 0 });
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should end a drag when a context menu opens", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 0, ctrlKey: true });
+      fireEvent.contextMenu(panel);
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should end a resize when a context menu opens", () => {
+    const { panel, handle } = setup();
+    try {
+      fireEvent.mouseDown(handle, { button: 0, ctrlKey: true });
+      fireEvent.contextMenu(handle);
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
+      expect(panel.style.cursor).toBe("");
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should ignore a second mousedown while a resize is active", () => {
+    const { panel, handle } = setup();
+    try {
+      fireEvent.mouseDown(handle, { button: 0 });
+      fireEvent.mouseDown(handle, { button: 0 });
+      fireEvent.mouseUp(document);
+      expect(panel.style.cursor).toBe("");
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should start a new drag after one ended by a context menu", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 0, ctrlKey: true });
+      fireEvent.contextMenu(panel);
+      fireEvent.mouseDown(panel, { button: 0 });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should end a drag when panel content stops contextmenu propagation", () => {
+    const { panel } = setup();
+    panel.addEventListener("contextmenu", (e) => e.stopPropagation());
+    try {
+      fireEvent.mouseDown(panel, { button: 0, ctrlKey: true });
+      fireEvent.contextMenu(panel);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should ignore a second mousedown while a drag is active", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 0 });
+      fireEvent.mouseDown(panel, { button: 0 });
+      fireEvent.mouseUp(document);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should finish a drag and allow the next one even if rearrangement throws", () => {
+    const { panel } = setup(() => {
+      throw new Error("boom");
+    });
+    // jsdom reports listener errors through window "error" events; a user listener keeps vitest from treating them as uncaught.
+    const onError = vi.fn((e: ErrorEvent) => e.preventDefault());
+    window.addEventListener("error", onError);
+    try {
+      fireEvent.mouseDown(panel, { button: 0 });
+      fireEvent.mouseUp(document);
+      expect(onError).toHaveBeenCalled();
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+      fireEvent.mouseDown(panel, { button: 0 });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+      window.removeEventListener("error", onError);
+    }
+  });
+
+  it("should finish a resize and allow the next one even if rearrangement throws", () => {
+    const { panel, handle } = setup(() => {
+      throw new Error("boom");
+    });
+    const onError = vi.fn((e: ErrorEvent) => e.preventDefault());
+    window.addEventListener("error", onError);
+    try {
+      fireEvent.mouseDown(handle, { button: 0 });
+      fireEvent.mouseUp(document);
+      expect(onError).toHaveBeenCalled();
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
+      expect(panel.style.cursor).toBe("");
+      fireEvent.mouseDown(handle, { button: 0 });
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+      window.removeEventListener("error", onError);
+    }
+  });
+});
