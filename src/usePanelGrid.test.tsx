@@ -489,3 +489,69 @@ describe("panel element ref", () => {
     }
   });
 });
+
+describe("mouse button", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.body.classList.remove("panelgrid-dragging", "panelgrid-resizing");
+  });
+
+  const setup = () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {
+          // no-op stub
+        }
+        disconnect() {
+          // no-op stub
+        }
+      }
+    );
+    const { container } = render(
+      <PanelGridProvider
+        panels={[{ id: "a", x: 0, y: 0, w: 1, h: 1 }]}
+        columnCount={4}
+        gap={8}
+        resizeHandlePositions={["se"]}
+      >
+        <PanelGridRenderer>{() => null}</PanelGridRenderer>
+      </PanelGridProvider>
+    );
+    return {
+      panel: container.querySelector('[data-panel-id="a"]') as HTMLElement,
+      handle: container.querySelector(".panelgrid-resize-handle") as HTMLElement,
+    };
+  };
+
+  it("should not start a drag on right click", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 2 });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(false);
+      expect(document.body.classList.contains("panelgrid-dragging")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should not start a resize on right click", () => {
+    const { handle } = setup();
+    try {
+      fireEvent.mouseDown(handle, { button: 2 });
+      expect(document.body.classList.contains("panelgrid-resizing")).toBe(false);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+
+  it("should still start a drag on left click", () => {
+    const { panel } = setup();
+    try {
+      fireEvent.mouseDown(panel, { button: 0 });
+      expect(panel.classList.contains("panelgrid-panel--dragging")).toBe(true);
+    } finally {
+      fireEvent.mouseUp(document);
+    }
+  });
+});

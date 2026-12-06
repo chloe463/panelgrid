@@ -211,6 +211,7 @@ export function usePanelGrid({
   // Create drag handler for a specific panel
   const createDragHandler = useCallback(
     (panel: PanelCoordinate) => (e: React.MouseEvent<HTMLDivElement>) => {
+      if (e.button !== 0) return;
       if (panel.lockPosition) return;
       internalState.activePanelId = panel.id;
       const draggingElement = internalState.draggableElements[panel.id];
@@ -324,6 +325,7 @@ export function usePanelGrid({
   // Create resize handler for a specific panel
   const createResizeHandler = useCallback(
     (panel: PanelCoordinate) => (e: React.MouseEvent<HTMLSpanElement>) => {
+      if (e.button !== 0) return;
       e.stopPropagation();
       let isResizing = true;
       internalState.activePanelId = panel.id;
